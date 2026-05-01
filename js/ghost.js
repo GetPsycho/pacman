@@ -149,29 +149,37 @@ class Ghost {
   _move(dt, speed) {
     const pixStep = speed * TILE * dt;
 
+    // ── Identify current tile (correct math: floor, not round) ─────────────
     const cx = this.x + TILE / 2;
     const cy = this.y + TILE / 2;
+    const tileCol = Math.floor(cx / TILE);
+    const tileRow = Math.floor(cy / TILE);
+    const tcX     = tileCol * TILE + TILE / 2;
+    const tcY     = tileRow * TILE + TILE / 2;
+    const offX    = cx - tcX;
+    const offY    = cy - tcY;
 
-    // Are we close enough to a tile centre to make a decision?
-    const snapCol = Math.round(cx / TILE);
-    const snapRow = Math.round(cy / TILE);
-    const snapCX  = snapCol * TILE;
-    const snapCY  = snapRow * TILE;
-    const offX    = Math.abs(cx - snapCX);
-    const offY    = Math.abs(cy - snapCY);
+    const mv = DIR_VEC[this.dir];
 
-    if (offX <= pixStep + 1 && offY <= pixStep + 1) {
-      // Snap to centre
-      this.x = snapCX - TILE / 2;
-      this.y = snapCY - TILE / 2;
-      this.dir = this._chooseDir(snapCol, snapRow);
+    // ── At (or just crossing) the tile centre on the movement axis?
+    //    → snap to centre, re-evaluate direction.
+    const onAxisOff = (mv.dx !== 0) ? offX : offY;
+    if (Math.abs(onAxisOff) <= pixStep + 0.5) {
+      this.x = tileCol * TILE;
+      this.y = tileRow * TILE;
+      this.dir = this._chooseDir(tileCol, tileRow);
     }
 
-    const v  = DIR_VEC[this.dir];
-    let nx = this.x + v.dx * pixStep;
-    let ny = this.y + v.dy * pixStep;
+    // ── Lock perpendicular axis to corridor centre ─────────────────────────
+    const newMv = DIR_VEC[this.dir];
+    if (newMv.dx !== 0) this.y = tileRow * TILE;
+    if (newMv.dy !== 0) this.x = tileCol * TILE;
 
-    // Tunnel wrap
+    // ── Advance ────────────────────────────────────────────────────────────
+    let nx = this.x + newMv.dx * pixStep;
+    let ny = this.y + newMv.dy * pixStep;
+
+    // ── Tunnel wrap ────────────────────────────────────────────────────────
     const maxX = COLS * TILE;
     if (nx + TILE / 2 < 0)    nx = maxX - TILE;
     if (nx + TILE / 2 > maxX) nx = -TILE / 2;
