@@ -1,6 +1,6 @@
 const GHOST_MODE = { SCATTER: 0, CHASE: 1, FRIGHTENED: 2, EATEN: 3, HOUSE: 4, LEAVING: 5 };
 
-const GHOST_SPEED       = 6.5;
+const GHOST_SPEED       = 5.6;
 const GHOST_FRIGHT_SPD  = 3.5;
 const GHOST_EATEN_SPD   = 14.0;
 const GHOST_TUNNEL_SPD  = 3.0;
