@@ -180,9 +180,17 @@ class Ghost {
     this.y = ny;
   }
 
+  _canUseGhostHouse() {
+    return this.mode === GHOST_MODE.EATEN ||
+           this.mode === GHOST_MODE.HOUSE ||
+           this.mode === GHOST_MODE.LEAVING;
+  }
+
   _chooseDir(col, row) {
+    const forGhost = this._canUseGhostHouse();
+
     if (this.mode === GHOST_MODE.EATEN) {
-      return this._dirToward(col, row, this.target.col, this.target.row, true);
+      return this._dirToward(col, row, this.target.col, this.target.row, forGhost);
     }
 
     const opposite = this._opposite(this.dir);
@@ -196,15 +204,14 @@ class Ghost {
       const nc = col + v.dx;
       const nr = row + v.dy;
 
-      if (!this.maze.isWalkable(nc, nr, false)) continue;
+      if (!this.maze.isWalkable(nc, nr, forGhost)) continue;
 
-      // Ghosts cannot turn UP at the two special intersections in the original
-      if (d === DIR.UP && this.mode !== GHOST_MODE.EATEN &&
+      // Original: ghosts cannot turn UP at the two "no-up" intersections
+      if (d === DIR.UP && !forGhost &&
           (row === 15 || row === 12) &&
           (col === 12 || col === 15)) continue;
 
       if (this.mode === GHOST_MODE.FRIGHTENED) {
-        // Pick a random valid direction (keep first valid as fallback)
         if (bestDir === -1 || Math.random() < 0.4) bestDir = d;
         continue;
       }
