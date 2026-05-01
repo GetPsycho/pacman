@@ -53,8 +53,8 @@ const TILE = 8; // pixels per tile
 const GHOST_HOME_X = 14 * TILE;
 const GHOST_HOME_Y = 14.5 * TILE;
 
-// Pac-Man start — col 14, row 23 is an EMPTY tile in the lower corridor
-const PACMAN_START = { col: 14, row: 23 };
+// Pac-Man start — col 14, row 24 is the EMPTY spawn tile in the lower corridor
+const PACMAN_START = { col: 14, row: 24 };
 
 // Ghost starts (pixel center)
 const GHOST_STARTS = {
