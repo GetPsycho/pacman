@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>PAC-MAN</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <canvas id="gameCanvas"></canvas>
+  <div id="info">ARROWS / WASD to move &nbsp;|&nbsp; P to pause &nbsp;|&nbsp; ENTER to start</div>
+
+  <script src="js/maze.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/pacman.js"></script>
+  <script src="js/ghost.js"></script>
+  <script src="js/renderer.js"></script>
+  <script src="js/game.js"></script>
+  <script>
+    (function () {
+      const SCALE = 3;
+      const MAZE_W = 28 * 8;   // 224
+      const MAZE_H = 33 * 8;   // 264  (31 rows + 2 HUD rows)
+
+      const canvas = document.getElementById('gameCanvas');
+      canvas.width  = MAZE_W;
+      canvas.height = MAZE_H;
+      canvas.style.width  = MAZE_W * SCALE + 'px';
+      canvas.style.height = MAZE_H * SCALE + 'px';
+
+      const game = new Game(canvas);
+      game.run();
+    })();
+  </script>
+</body>
+</html>

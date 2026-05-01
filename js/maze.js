@@ -1,0 +1,130 @@
+// Maze tile types
+const T = {
+  WALL: 0,
+  DOT: 1,
+  ENERGIZER: 2,
+  EMPTY: 3,
+  GHOST_HOUSE: 4,
+  GHOST_DOOR: 5,
+  TUNNEL: 6,
+};
+
+// 28x31 tilemap — faithful to the 1980 Namco arcade layout
+// prettier-ignore
+const MAZE_DATA = [
+  [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+  [0,1,1,1,1,1,1,1,1,1,1,1,1,0,0,1,1,1,1,1,1,1,1,1,1,1,1,0],
+  [0,1,0,0,0,0,1,0,0,0,0,0,1,0,0,1,0,0,0,0,0,1,0,0,0,0,1,0],
+  [0,2,0,0,0,0,1,0,0,0,0,0,1,0,0,1,0,0,0,0,0,1,0,0,0,0,2,0],
+  [0,1,0,0,0,0,1,0,0,0,0,0,1,0,0,1,0,0,0,0,0,1,0,0,0,0,1,0],
+  [0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0],
+  [0,1,0,0,0,0,1,0,0,1,0,0,0,0,0,0,0,0,1,0,0,1,0,0,0,0,1,0],
+  [0,1,0,0,0,0,1,0,0,1,0,0,0,0,0,0,0,0,1,0,0,1,0,0,0,0,1,0],
+  [0,1,1,1,1,1,1,0,0,1,1,1,1,0,0,1,1,1,1,0,0,1,1,1,1,1,1,0],
+  [0,0,0,0,0,0,1,0,0,0,0,0,3,0,0,3,0,0,0,0,0,1,0,0,0,0,0,0],
+  [0,0,0,0,0,0,1,0,0,0,0,0,3,0,0,3,0,0,0,0,0,1,0,0,0,0,0,0],
+  [0,0,0,0,0,0,1,0,0,3,4,4,4,4,4,4,4,4,3,0,0,1,0,0,0,0,0,0],
+  [0,0,0,0,0,0,1,0,0,3,4,0,0,0,0,0,0,4,3,0,0,1,0,0,0,0,0,0],
+  [6,6,6,6,6,6,1,0,0,3,4,0,0,0,0,0,0,4,3,0,0,1,6,6,6,6,6,6],
+  [0,0,0,0,0,0,1,0,0,3,4,0,0,0,0,0,0,4,3,0,0,1,0,0,0,0,0,0],
+  [0,0,0,0,0,0,1,0,0,3,4,4,4,5,5,4,4,4,3,0,0,1,0,0,0,0,0,0],
+  [0,0,0,0,0,0,1,0,0,3,0,0,0,0,0,0,0,0,3,0,0,1,0,0,0,0,0,0],
+  [0,0,0,0,0,0,1,0,0,3,0,0,0,0,0,0,0,0,3,0,0,1,0,0,0,0,0,0],
+  [0,0,0,0,0,0,1,0,0,3,3,3,3,3,3,3,3,3,3,0,0,1,0,0,0,0,0,0],
+  [0,0,0,0,0,0,1,0,0,3,0,0,0,0,0,0,0,0,3,0,0,1,0,0,0,0,0,0],
+  [0,0,0,0,0,0,1,0,0,3,0,0,0,0,0,0,0,0,3,0,0,1,0,0,0,0,0,0],
+  [0,1,1,1,1,1,1,1,1,1,1,1,1,0,0,1,1,1,1,1,1,1,1,1,1,1,1,0],
+  [0,1,0,0,0,0,1,0,0,0,0,0,1,0,0,1,0,0,0,0,0,1,0,0,0,0,1,0],
+  [0,1,0,0,0,0,1,0,0,0,0,0,1,0,0,1,0,0,0,0,0,1,0,0,0,0,1,0],
+  [0,2,1,1,0,0,1,1,1,1,1,1,1,1,3,1,1,1,1,1,1,1,0,0,1,1,2,0],
+  [0,0,0,1,0,0,1,0,0,1,0,0,0,0,0,0,0,0,1,0,0,1,0,0,1,0,0,0],
+  [0,0,0,1,0,0,1,0,0,1,0,0,0,0,0,0,0,0,1,0,0,1,0,0,1,0,0,0],
+  [0,1,1,1,1,1,1,0,0,1,1,1,1,0,0,1,1,1,1,0,0,1,1,1,1,1,1,0],
+  [0,1,0,0,0,0,0,0,0,0,0,0,1,0,0,1,0,0,0,0,0,0,0,0,0,0,1,0],
+  [0,1,0,0,0,0,0,0,0,0,0,0,1,0,0,1,0,0,0,0,0,0,0,0,0,0,1,0],
+  [0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0],
+];
+
+const COLS = 28;
+const ROWS = 31;
+const TILE = 8; // pixels per tile
+
+// Ghost house center (pixel coords)
+const GHOST_HOME_X = 14 * TILE;
+const GHOST_HOME_Y = 14.5 * TILE;
+
+// Pac-Man start
+const PACMAN_START = { col: 14, row: 23.5 };
+
+// Ghost starts (pixel center)
+const GHOST_STARTS = {
+  blinky: { col: 14, row: 11.5 },
+  pinky:  { col: 14, row: 14.5 },
+  inky:   { col: 12, row: 14.5 },
+  clyde:  { col: 16, row: 14.5 },
+};
+
+// Scatter target tiles (col, row)
+const SCATTER_TARGETS = {
+  blinky: { col: 25, row: 0  },
+  pinky:  { col: 2,  row: 0  },
+  inky:   { col: 27, row: 30 },
+  clyde:  { col: 0,  row: 30 },
+};
+
+// Energizer positions
+const ENERGIZER_TILES = [
+  { col: 1,  row: 3  },
+  { col: 26, row: 3  },
+  { col: 1,  row: 23 },
+  { col: 26, row: 23 },
+];
+
+class Maze {
+  constructor() {
+    this.tiles = MAZE_DATA.map(row => [...row]);
+    this.totalDots = 0;
+    this.dotsEaten = 0;
+    for (let r = 0; r < ROWS; r++)
+      for (let c = 0; c < COLS; c++)
+        if (this.tiles[r][c] === T.DOT || this.tiles[r][c] === T.ENERGIZER)
+          this.totalDots++;
+  }
+
+  reset() {
+    this.tiles = MAZE_DATA.map(row => [...row]);
+    this.dotsEaten = 0;
+  }
+
+  get(col, row) {
+    if (row < 0 || row >= ROWS) return T.WALL;
+    const c = ((col % COLS) + COLS) % COLS; // wrap tunnel
+    return this.tiles[row][c];
+  }
+
+  eat(col, row) {
+    const c = ((col % COLS) + COLS) % COLS;
+    const t = this.tiles[row][c];
+    if (t === T.DOT || t === T.ENERGIZER) {
+      this.tiles[row][c] = T.EMPTY;
+      this.dotsEaten++;
+      return t;
+    }
+    return null;
+  }
+
+  isWalkable(col, row, forGhost = false) {
+    const t = this.get(col, row);
+    if (t === T.WALL) return false;
+    if (t === T.GHOST_DOOR && !forGhost) return false;
+    return true;
+  }
+
+  tileCenter(col, row) {
+    return { x: col * TILE + TILE / 2, y: row * TILE + TILE / 2 };
+  }
+
+  colRow(x, y) {
+    return { col: Math.floor(x / TILE), row: Math.floor(y / TILE) };
+  }
+}
