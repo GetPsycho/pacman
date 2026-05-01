@@ -18,59 +18,48 @@ class Renderer {
   }
 
   /**
-   * "Tube" rendering: fill the maze area with wall colour, then carve out
-   * black corridors with rounded corners — exactly like the arcade original.
+   * Tube rendering: fill the maze with wall colour, then carve black corridors.
+   * For each open tile, we extend the black rect to cover the 1-px border shared
+   * with every open neighbour — this joins corridors seamlessly without gaps or
+   * rounding API quirks.
+   *
+   * Corridor width = TILE - 2  (1 px wall on each side).
+   * Two parallel corridors separated by one wall row share that 2-px wall stripe.
    */
   _drawMazeTubStyle(wallColor) {
     const ctx = this.ctx;
-    const cr  = 2.5; // corridor rounding radius
 
-    // 1. Fill the entire maze area with wall colour
+    // 1. Fill entire maze area with wall colour
     ctx.fillStyle = wallColor;
     ctx.fillRect(0, 0, COLS * TILE, ROWS * TILE);
 
-    // 2. Fill a black rect for every non-wall tile, using roundRect so
-    //    inner corridor junctions get natural rounded corners.
-    ctx.fillStyle = '#000000';
-
     const isOpen = (c, r) => {
       if (r < 0 || r >= ROWS || c < 0 || c >= COLS) return false;
-      const t = this.maze.tiles[r][c];
-      return t !== T.WALL;
+      return this.maze.tiles[r][c] !== T.WALL;
     };
 
+    // 2. For each open tile, carve a black rect.
+    //    x1/y1 start 1 px inside the tile edge (wall border),
+    //    except where a neighbour is also open — then we extend flush
+    //    to cover the shared border pixel.
     for (let row = 0; row < ROWS; row++) {
       for (let col = 0; col < COLS; col++) {
         if (!isOpen(col, row)) continue;
 
-        const t = this.maze.tiles[row][col];
-        // Ghost house interior shown slightly darker blue instead of black
-        const isHouse = (t === T.GHOST_HOUSE || t === T.GHOST_DOOR);
+        const t  = this.maze.tiles[row][col];
+        const L  = isOpen(col - 1, row);
+        const R  = isOpen(col + 1, row);
+        const U  = isOpen(col, row - 1);
+        const D  = isOpen(col, row + 1);
 
-        const x = col * TILE;
-        const y = row * TILE;
+        const x1 = col * TILE + (L ? 0 : 1);
+        const y1 = row * TILE + (U ? 0 : 1);
+        const x2 = col * TILE + TILE - (R ? 0 : 1);
+        const y2 = row * TILE + TILE - (D ? 0 : 1);
 
-        const L = isOpen(col - 1, row);
-        const R = isOpen(col + 1, row);
-        const U = isOpen(col, row - 1);
-        const D = isOpen(col, row + 1);
-
-        // Extend slightly into neighbours to avoid gaps
-        const x0 = x - (L ? 0 : 0);
-        const y0 = y - (U ? 0 : 0);
-        const w  = TILE + (L ? 0 : 0) + (R ? 0 : 0);
-        const h  = TILE + (U ? 0 : 0) + (D ? 0 : 0);
-
-        // Corner radii: only round corners that are NOT adjacent to another open tile
-        const tl = (!L && !U) ? cr : 0;
-        const tr = (!R && !U) ? cr : 0;
-        const br = (!R && !D) ? cr : 0;
-        const bl = (!L && !D) ? cr : 0;
-
-        ctx.fillStyle = isHouse ? '#000010' : '#000000';
-        ctx.beginPath();
-        ctx.roundRect(x0, y0, w, h, [tl, tr, br, bl]);
-        ctx.fill();
+        // Ghost house interior: keep black (same as corridor)
+        ctx.fillStyle = '#000000';
+        ctx.fillRect(x1, y1, x2 - x1, y2 - y1);
       }
     }
 
