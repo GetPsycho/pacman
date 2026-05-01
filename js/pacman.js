@@ -9,8 +9,9 @@ const DIR_VEC = [
 const PACMAN_SPEEDS = [0, 0.8, 0.9, 0.9, 0.9, 1.0, 1.0, 1.0, 1.0, 1.0];
 const PACMAN_FRIGHT_SPEEDS = [0, 0.9, 0.95, 0.95, 0.95, 1.0, 1.0, 1.0, 1.0, 1.0];
 
-// Tolerance in pixels for allowing a turn (distance from tile centre)
-const TURN_TOLERANCE = 3.5;
+// Pre-turn tolerance: how far before a tile centre we can already commit
+// the turn (makes corner controls feel responsive without overshoot).
+const TURN_PRE_TOLERANCE = 2;
 
 class PacMan {
   constructor(maze) {
@@ -19,9 +20,9 @@ class PacMan {
   }
 
   reset() {
-    // Place pac-man at the exact centre of his starting tile
-    this.x = Math.round(PACMAN_START.col * TILE);
-    this.y = Math.round(PACMAN_START.row * TILE);
+    // Place pac-man at exact tile centre of his starting tile
+    this.x = PACMAN_START.col * TILE;
+    this.y = PACMAN_START.row * TILE;
     this.dir = DIR.LEFT;
     this.nextDir = DIR.LEFT;
     this.mouthAngle = 0.25;
@@ -38,104 +39,107 @@ class PacMan {
     this.nextDir = d;
   }
 
+  /**
+   * Grid-locked movement.
+   *
+   * Convention: this.x, this.y = top-left of sprite.
+   *   Centre of pac-man:        cx = x + TILE/2
+   *   Tile he is currently in:  Math.floor(cx / TILE)
+   *   Centre of that tile:      tileCol * TILE + TILE/2
+   *
+   * Movement rules:
+   *  - When moving horizontally, y is locked to the centre of the current row
+   *    (no drift, no smoothing).
+   *  - When moving vertically,   x is locked to the centre of the current col.
+   *  - A perpendicular turn is committed when |offset from tile centre| <= 1 px
+   *    on the axis we're moving along, AND the destination tile is walkable.
+   *  - A reverse turn (180°) is allowed instantly.
+   *  - When the tile directly ahead is a wall, pac-man cannot move past the
+   *    centre of his current tile in that direction.
+   */
   update(dt, level, frightened) {
     if (this.dead) { this._updateDeath(dt); return; }
 
     const speedFrac = frightened
       ? (PACMAN_FRIGHT_SPEEDS[Math.min(level, 8)] || 1.0)
       : (PACMAN_SPEEDS[Math.min(level, 8)] || 1.0);
-    // ~7.5 tiles per second at speed 1.0
-    const pixelsPerSec = speedFrac * TILE * 7.5;
-    const step = pixelsPerSec * dt;
+    const step = speedFrac * TILE * 7.5 * dt;
 
     this.moving = false;
 
-    // Centre of pac-man in pixels
+    // ── Current tile and centre offsets ────────────────────────────────────
     const cx = this.x + TILE / 2;
     const cy = this.y + TILE / 2;
+    const tileCol = Math.floor(cx / TILE);
+    const tileRow = Math.floor(cy / TILE);
+    const tcX     = tileCol * TILE + TILE / 2; // centre of current tile (pixel)
+    const tcY     = tileRow * TILE + TILE / 2;
+    const offX    = cx - tcX;                  // signed offset from tile centre
+    const offY    = cy - tcY;
 
-    // Nearest tile-centre coords
-    const snapCol = Math.round(cx / TILE);
-    const snapRow = Math.round(cy / TILE);
-    const snapCX  = snapCol * TILE;
-    const snapCY  = snapRow * TILE;
+    // ── Try a queued direction change ──────────────────────────────────────
+    if (this.nextDir !== this.dir && this.nextDir !== DIR.NONE) {
+      const cv = DIR_VEC[this.dir];
+      const nv = DIR_VEC[this.nextDir];
+      const isReverse = (cv.dx === -nv.dx && cv.dy === -nv.dy);
 
-    // Distance from nearest tile centre
-    const offX = cx - snapCX;
-    const offY = cy - snapCY;
-
-    // ------- Try queued turn -------
-    // A turn is only possible when pac-man is very close to a tile centre
-    if (this.nextDir !== this.dir) {
-      const v = DIR_VEC[this.nextDir];
-      const isPerp = (v.dx !== 0) !== (DIR_VEC[this.dir].dx !== 0);
-
-      if (isPerp) {
-        // Perpendicular turn: need to be close to tile centre on BOTH axes
-        if (Math.abs(offX) <= TURN_TOLERANCE && Math.abs(offY) <= TURN_TOLERANCE) {
-          if (this._tileWalkable(snapCol + v.dx, snapRow + v.dy)) {
-            // Snap exactly to tile centre before turning
-            this.x = snapCX - TILE / 2;
-            this.y = snapCY - TILE / 2;
-            this.dir = this.nextDir;
-          }
-        }
-      } else {
-        // Same axis (reverse): always allowed immediately
+      if (isReverse) {
+        // 180° flip — always allowed
         this.dir = this.nextDir;
-      }
-    }
-
-    // ------- Move in current direction -------
-    const mv = DIR_VEC[this.dir];
-
-    // Enforce alignment on the perpendicular axis while in a corridor
-    // This is what prevents "drift" in a corridor
-    if (mv.dx !== 0) {
-      // Moving horizontally → snap Y to nearest tile row
-      const targetY = snapCY - TILE / 2;
-      this.y += (targetY - this.y) * Math.min(1, dt * 30);
-    } else {
-      // Moving vertically → snap X to nearest tile col
-      const targetX = snapCX - TILE / 2;
-      this.x += (targetX - this.x) * Math.min(1, dt * 30);
-    }
-
-    // Check if the next tile in current direction is walkable
-    // Use the snapped centre to determine which tile we're heading into
-    const nextCol = snapCol + mv.dx;
-    const nextRow = snapRow + mv.dy;
-    const headingIntoWall = !this._tileWalkable(nextCol, nextRow);
-
-    // Can we still advance? Stop before the wall boundary.
-    if (!headingIntoWall) {
-      let nx = this.x + mv.dx * step;
-      let ny = this.y + mv.dy * step;
-
-      // Tunnel wrap
-      const maxX = COLS * TILE;
-      if (nx + TILE / 2 < 0)    nx = maxX - TILE;
-      if (nx + TILE / 2 > maxX) nx = -TILE / 2;
-
-      this.x = nx;
-      this.y = ny;
-      this.moving = true;
-    } else {
-      // Snap flush against the wall so pac-man doesn't overshoot
-      if (mv.dx !== 0) {
-        const wallEdge = (mv.dx > 0)
-          ? (nextCol * TILE) - TILE          // wall is to the right
-          : (nextCol * TILE) + TILE;         // wall is to the left
-        if (mv.dx > 0) this.x = Math.min(this.x, wallEdge);
-        else           this.x = Math.max(this.x, wallEdge);
       } else {
-        const wallEdge = (mv.dy > 0)
-          ? (nextRow * TILE) - TILE
-          : (nextRow * TILE) + TILE;
-        if (mv.dy > 0) this.y = Math.min(this.y, wallEdge);
-        else           this.y = Math.max(this.y, wallEdge);
+        // Perpendicular turn — only at (or just before) a tile centre,
+        // and only if the destination tile is walkable.
+        const onAxis = (cv.dx !== 0) ? offX : offY;     // movement-axis offset
+        const perpOnAxis = (cv.dx !== 0) ? offY : offX; // perpendicular offset
+
+        if (Math.abs(onAxis) <= TURN_PRE_TOLERANCE &&
+            Math.abs(perpOnAxis) <= TURN_PRE_TOLERANCE &&
+            this._tileWalkable(tileCol + nv.dx, tileRow + nv.dy)) {
+          // Snap exactly to tile centre, then change direction
+          this.x = tileCol * TILE;
+          this.y = tileRow * TILE;
+          this.dir = this.nextDir;
+        }
       }
     }
+
+    // ── Lock perpendicular axis to the current row/col centre ─────────────
+    const mv = DIR_VEC[this.dir];
+    if (mv.dx !== 0) {
+      this.y = tileRow * TILE;       // snap top-left so centre = tcY
+    } else if (mv.dy !== 0) {
+      this.x = tileCol * TILE;
+    }
+
+    // ── Advance, blocking on wall ahead ────────────────────────────────────
+    const nextCol = tileCol + mv.dx;
+    const nextRow = tileRow + mv.dy;
+    const wallAhead = !this._tileWalkable(nextCol, nextRow);
+
+    let nx = this.x + mv.dx * step;
+    let ny = this.y + mv.dy * step;
+
+    if (wallAhead) {
+      // Cannot pass the centre of the current tile in this direction.
+      // Centre coord for top-left: tileCol * TILE   (so cx = tcX)
+      if (mv.dx > 0)      nx = Math.min(nx, tileCol * TILE);
+      else if (mv.dx < 0) nx = Math.max(nx, tileCol * TILE);
+      if (mv.dy > 0)      ny = Math.min(ny, tileRow * TILE);
+      else if (mv.dy < 0) ny = Math.max(ny, tileRow * TILE);
+
+      // Did we actually move this frame?
+      if (nx !== this.x || ny !== this.y) this.moving = true;
+    } else {
+      this.moving = true;
+    }
+
+    // ── Tunnel wrap ────────────────────────────────────────────────────────
+    const maxX = COLS * TILE;
+    if (nx + TILE / 2 < 0)    nx = maxX - TILE / 2;
+    if (nx + TILE / 2 > maxX) nx = -TILE / 2;
+
+    this.x = nx;
+    this.y = ny;
 
     this._animateMouth(dt);
   }
