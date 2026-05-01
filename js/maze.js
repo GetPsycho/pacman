@@ -53,8 +53,8 @@ const TILE = 8; // pixels per tile
 const GHOST_HOME_X = 14 * TILE;
 const GHOST_HOME_Y = 14.5 * TILE;
 
-// Pac-Man start
-const PACMAN_START = { col: 14, row: 23.5 };
+// Pac-Man start — col 14, row 23 is an EMPTY tile in the lower corridor
+const PACMAN_START = { col: 14, row: 23 };
 
 // Ghost starts (pixel center)
 const GHOST_STARTS = {
@@ -121,10 +121,12 @@ class Maze {
     return null;
   }
 
+  // forGhost = true  → ghost in HOUSE / LEAVING / EATEN mode (can use ghost house tiles)
+  // forGhost = false → Pac-Man or ghost in SCATTER / CHASE / FRIGHTENED
   isWalkable(col, row, forGhost = false) {
     const t = this.get(col, row);
     if (t === T.WALL) return false;
-    if (t === T.GHOST_DOOR && !forGhost) return false;
+    if (!forGhost && (t === T.GHOST_DOOR || t === T.GHOST_HOUSE)) return false;
     return true;
   }
 
