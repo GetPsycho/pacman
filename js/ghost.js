@@ -171,9 +171,10 @@ class Ghost {
     if (mv.dy !== 0) this.x = tileCol * TILE;
 
     // ── Tile changed since last frame? Pick a new direction ────────────────
+    //    No "snap to centre" here — that would give ghosts a free ~4px
+    //    forward jump on every tile crossing (effective ~1.5x speed boost).
+    //    The perpendicular axis lock above is enough to keep them in corridor.
     if (this._lastTileCol !== tileCol || this._lastTileRow !== tileRow) {
-      this.x = tileCol * TILE;     // snap exactly to tile centre on entry
-      this.y = tileRow * TILE;
       this.dir = this._chooseDir(tileCol, tileRow);
       this._lastTileCol = tileCol;
       this._lastTileRow = tileRow;
