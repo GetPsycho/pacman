@@ -56,9 +56,11 @@ const GHOST_HOME_Y = 14.5 * TILE;
 // Pac-Man start — col 14, row 24 is the EMPTY spawn tile in the lower corridor
 const PACMAN_START = { col: 14, row: 24 };
 
-// Ghost starts (pixel center)
+// Ghost starts
+// blinky: on the door tile (row 11) — exits upward via _chooseDir on first move
+// pinky/inky/clyde: inside the house, bobbing in HOUSE mode
 const GHOST_STARTS = {
-  blinky: { col: 14, row: 11.5 },
+  blinky: { col: 14, row: 11   },
   pinky:  { col: 14, row: 14.5 },
   inky:   { col: 12, row: 14.5 },
   clyde:  { col: 16, row: 14.5 },
