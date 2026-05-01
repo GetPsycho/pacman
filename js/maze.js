@@ -72,6 +72,14 @@ const SCATTER_TARGETS = {
   clyde:  { col: 0,  row: 30 },
 };
 
+// Scatter/Chase mode schedule for level 1: [scatter_sec, chase_sec]
+const MODE_SCHEDULE = [
+  [7, 20],
+  [7, 20],
+  [5, 20],
+  [5, Infinity],
+];
+
 // Energizer positions
 const ENERGIZER_TILES = [
   { col: 1,  row: 3  },
