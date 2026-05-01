@@ -63,13 +63,13 @@ class Renderer {
       }
     }
 
-    // 3. Ghost door — pink horizontal bar
+    // 3. Ghost door — pink horizontal bar at the TOP of the ghost house (row 11)
     ctx.strokeStyle = '#FFB8DE';
     ctx.lineWidth   = 2;
     ctx.lineCap     = 'square';
     ctx.beginPath();
-    ctx.moveTo(13 * TILE, 15 * TILE);
-    ctx.lineTo(15 * TILE, 15 * TILE);
+    ctx.moveTo(13 * TILE, 11 * TILE + TILE / 2);
+    ctx.lineTo(15 * TILE, 11 * TILE + TILE / 2);
     ctx.stroke();
   }
 
