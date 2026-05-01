@@ -18,50 +18,64 @@ class Renderer {
   }
 
   /**
-   * Tube rendering: fill the maze with wall colour, then carve black corridors.
-   * For each open tile, we extend the black rect to cover the 1-px border shared
-   * with every open neighbour — this joins corridors seamlessly without gaps or
-   * rounding API quirks.
+   * Outline rendering (arcade style):
+   *   - background everywhere is black (corridors fill the whole tile)
+   *   - walls are drawn as thin blue lines on every edge between a WALL tile
+   *     and a non-WALL tile (corridor); inner edges between two WALL tiles
+   *     get nothing (interior of a wall block is black)
    *
-   * Corridor width = TILE - 2  (1 px wall on each side).
-   * Two parallel corridors separated by one wall row share that 2-px wall stripe.
+   * This makes corridors visually full-tile-wide (8 px) instead of the
+   * previous 6-px carved area, so sprites pass cleanly without overlapping
+   * solid wall blocks.
    */
   _drawMazeTubStyle(wallColor) {
     const ctx = this.ctx;
 
-    // 1. Fill entire maze area with wall colour
-    ctx.fillStyle = wallColor;
+    // 1. Black background everywhere
+    ctx.fillStyle = '#000000';
     ctx.fillRect(0, 0, COLS * TILE, ROWS * TILE);
 
-    const isOpen = (c, r) => {
-      if (r < 0 || r >= ROWS || c < 0 || c >= COLS) return false;
-      return this.maze.tiles[r][c] !== T.WALL;
+    const isWall = (c, r) => {
+      if (r < 0 || r >= ROWS || c < 0 || c >= COLS) return false; // canvas edge: treat as non-wall
+      return this.maze.tiles[r][c] === T.WALL;
     };
 
-    // 2. For each open tile, carve a black rect.
-    //    x1/y1 start 1 px inside the tile edge (wall border),
-    //    except where a neighbour is also open — then we extend flush
-    //    to cover the shared border pixel.
+    // 2. Draw thin wall outlines
+    ctx.strokeStyle = wallColor;
+    ctx.lineWidth   = 1;
+    ctx.lineCap     = 'square';
+
+    ctx.beginPath();
     for (let row = 0; row < ROWS; row++) {
       for (let col = 0; col < COLS; col++) {
-        if (!isOpen(col, row)) continue;
+        if (!isWall(col, row)) continue;
 
-        const t  = this.maze.tiles[row][col];
-        const L  = isOpen(col - 1, row);
-        const R  = isOpen(col + 1, row);
-        const U  = isOpen(col, row - 1);
-        const D  = isOpen(col, row + 1);
+        const x = col * TILE;
+        const y = row * TILE;
 
-        const x1 = col * TILE + (L ? 0 : 1);
-        const y1 = row * TILE + (U ? 0 : 1);
-        const x2 = col * TILE + TILE - (R ? 0 : 1);
-        const y2 = row * TILE + TILE - (D ? 0 : 1);
-
-        // Ghost house interior: keep black (same as corridor)
-        ctx.fillStyle = '#000000';
-        ctx.fillRect(x1, y1, x2 - x1, y2 - y1);
+        // Top edge
+        if (!isWall(col, row - 1)) {
+          ctx.moveTo(x,        y);
+          ctx.lineTo(x + TILE, y);
+        }
+        // Bottom edge
+        if (!isWall(col, row + 1)) {
+          ctx.moveTo(x,        y + TILE);
+          ctx.lineTo(x + TILE, y + TILE);
+        }
+        // Left edge
+        if (!isWall(col - 1, row)) {
+          ctx.moveTo(x, y);
+          ctx.lineTo(x, y + TILE);
+        }
+        // Right edge
+        if (!isWall(col + 1, row)) {
+          ctx.moveTo(x + TILE, y);
+          ctx.lineTo(x + TILE, y + TILE);
+        }
       }
     }
+    ctx.stroke();
 
     // 3. Ghost door — pink horizontal bar at the TOP of the ghost house (row 11)
     ctx.strokeStyle = '#FFB8DE';
