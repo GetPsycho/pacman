@@ -207,10 +207,17 @@ class Game {
   }
 
   _updateGlobalMode(dt) {
-    const anyFrightened = Object.values(this.ghosts).some(
-      g => g.mode === GHOST_MODE.FRIGHTENED
-    );
-    if (anyFrightened) return; // pause schedule during frightened
+    const ghosts = Object.values(this.ghosts);
+    const anyFrightened = ghosts.some(g => g.mode === GHOST_MODE.FRIGHTENED);
+
+    // Detect when the last frightened ghost expires → restore siren
+    if (this._wasAnyFrightened && !anyFrightened) {
+      this.audio.stopFrightened();
+      this.audio.startSiren(this.level);
+    }
+    this._wasAnyFrightened = anyFrightened;
+
+    if (anyFrightened) return; // pause scatter/chase schedule during frightened
 
     this.modeTimer += dt;
     const phase = this.modeSchedule[this.modePhaseIdx];
@@ -225,19 +232,14 @@ class Game {
         this.globalMode = GHOST_MODE.SCATTER;
         this.modePhaseIdx = Math.min(this.modePhaseIdx + 1, this.modeSchedule.length - 1);
       }
-      // Switch non-frightened, non-eaten ghosts
-      Object.values(this.ghosts).forEach(g => {
-        if (g.mode === GHOST_MODE.SCATTER || g.mode === GHOST_MODE.CHASE) {
-          g.mode = this.globalMode;
-          g.dir = g._opposite(g.dir);
-        }
-      });
+      // Notify ghosts of the new global mode (ghost handles its own reversal)
+      ghosts.forEach(g => g.setGlobalMode(this.globalMode));
     }
   }
 
   _checkGhostRelease() {
     Object.values(this.ghosts).forEach(g => {
-      if (g.shouldRelease(this.maze.dotsEaten, this.maze.totalDots)) {
+      if (g.shouldRelease(this.maze.dotsEaten)) {
         g.release(this.globalMode);
       }
     });
