@@ -14,146 +14,67 @@ class Renderer {
 
   drawMaze(flash = false) {
     const wallColor = flash ? '#FFFFFF' : '#1a1aff';
-    this._drawWalls(wallColor);
-    this._drawGhostDoor();
+    this._drawMazeTubStyle(wallColor);
   }
 
   /**
-   * Outline-style wall rendering.
-   * Each wall tile contributes line segments on the sides that border
-   * a non-wall tile (or the canvas edge). Rounded corners are drawn
-   * at concave junctions.  This reproduces the "tube" look of the original.
+   * "Tube" rendering: fill the maze area with wall colour, then carve out
+   * black corridors with rounded corners — exactly like the arcade original.
    */
-  _drawWalls(color) {
-    const ctx  = this.ctx;
-    const lw   = 1.5;  // line width of wall border
-    const r    = 2.5;  // corner radius
+  _drawMazeTubStyle(wallColor) {
+    const ctx = this.ctx;
+    const cr  = 2.5; // corridor rounding radius
 
-    ctx.strokeStyle = color;
-    ctx.lineWidth   = lw;
-    ctx.lineCap     = 'round';
-    ctx.lineJoin    = 'round';
+    // 1. Fill the entire maze area with wall colour
+    ctx.fillStyle = wallColor;
+    ctx.fillRect(0, 0, COLS * TILE, ROWS * TILE);
 
-    const isWall = (c, r) => {
-      if (r < 0 || r >= ROWS || c < 0 || c >= COLS) return true;
+    // 2. Fill a black rect for every non-wall tile, using roundRect so
+    //    inner corridor junctions get natural rounded corners.
+    ctx.fillStyle = '#000000';
+
+    const isOpen = (c, r) => {
+      if (r < 0 || r >= ROWS || c < 0 || c >= COLS) return false;
       const t = this.maze.tiles[r][c];
-      return t === T.WALL || t === T.GHOST_HOUSE;
+      return t !== T.WALL;
     };
 
     for (let row = 0; row < ROWS; row++) {
       for (let col = 0; col < COLS; col++) {
-        if (!isWall(col, row)) continue;
+        if (!isOpen(col, row)) continue;
+
+        const t = this.maze.tiles[row][col];
+        // Ghost house interior shown slightly darker blue instead of black
+        const isHouse = (t === T.GHOST_HOUSE || t === T.GHOST_DOOR);
 
         const x = col * TILE;
         const y = row * TILE;
-        const S = TILE; // tile size
 
-        // Neighbours
-        const L  = isWall(col - 1, row);
-        const R  = isWall(col + 1, row);
-        const U  = isWall(col, row - 1);
-        const D  = isWall(col, row + 1);
-        const UL = isWall(col - 1, row - 1);
-        const UR = isWall(col + 1, row - 1);
-        const DL = isWall(col - 1, row + 1);
-        const DR = isWall(col + 1, row + 1);
+        const L = isOpen(col - 1, row);
+        const R = isOpen(col + 1, row);
+        const U = isOpen(col, row - 1);
+        const D = isOpen(col, row + 1);
 
-        // For each of the 4 inner corners of this tile, draw an arc
-        // if it's a concave inner corner (both adjacent walls present
-        // but diagonal is open), and straight segments where the wall
-        // borders empty space.
+        // Extend slightly into neighbours to avoid gaps
+        const x0 = x - (L ? 0 : 0);
+        const y0 = y - (U ? 0 : 0);
+        const w  = TILE + (L ? 0 : 0) + (R ? 0 : 0);
+        const h  = TILE + (U ? 0 : 0) + (D ? 0 : 0);
 
-        // We draw using the "inner boundary" of the wall block:
-        // the edge facing empty space gets a stroke.
+        // Corner radii: only round corners that are NOT adjacent to another open tile
+        const tl = (!L && !U) ? cr : 0;
+        const tr = (!R && !U) ? cr : 0;
+        const br = (!R && !D) ? cr : 0;
+        const bl = (!L && !D) ? cr : 0;
 
+        ctx.fillStyle = isHouse ? '#000010' : '#000000';
         ctx.beginPath();
-
-        // Top edge — draw if cell above is empty
-        if (!U) {
-          if (!L) {
-            // top-left corner: outer rounded corner
-            ctx.moveTo(x + r, y);
-            ctx.lineTo(x + S - (R ? 0 : r), y);
-          } else {
-            ctx.moveTo(x, y);
-            ctx.lineTo(x + S - (R ? 0 : r), y);
-          }
-          if (!R) {
-            ctx.arc(x + S - r, y + r, r, -Math.PI / 2, 0);
-          }
-        }
-
-        // Right edge — draw if cell to right is empty
-        if (!R) {
-          if (!U) {
-            ctx.moveTo(x + S, y + r);
-          } else {
-            ctx.moveTo(x + S, y);
-          }
-          ctx.lineTo(x + S, y + S - (D ? 0 : r));
-          if (!D) {
-            ctx.arc(x + S - r, y + S - r, r, 0, Math.PI / 2);
-          }
-        }
-
-        // Bottom edge — draw if cell below is empty
-        if (!D) {
-          if (!R) {
-            ctx.moveTo(x + S, y + S);
-          } else {
-            ctx.moveTo(x + S, y + S);
-          }
-          ctx.lineTo(x + (L ? 0 : r), y + S);
-          if (!L) {
-            ctx.arc(x + r, y + S - r, r, Math.PI / 2, Math.PI);
-          }
-        }
-
-        // Left edge — draw if cell to left is empty
-        if (!L) {
-          if (!D) {
-            ctx.moveTo(x, y + S);
-          } else {
-            ctx.moveTo(x, y + S);
-          }
-          ctx.lineTo(x, y + (U ? 0 : r));
-          if (!U) {
-            ctx.arc(x + r, y + r, r, Math.PI, Math.PI * 1.5);
-          }
-        }
-
-        // Inner concave corners (where two walls meet but diagonal is open)
-        // These are the characteristic rounded inner corners of the Pac-Man maze.
-        // Top-right inner corner
-        if (R && U && !UR) {
-          ctx.moveTo(x + S, y + r);
-          ctx.arc(x + S, y, r, Math.PI / 2, Math.PI);
-        }
-        // Top-left inner corner
-        if (L && U && !UL) {
-          ctx.moveTo(x + r, y);    // unused — arc handles it
-          ctx.moveTo(x, y + r);
-          ctx.arc(x, y, r, 0, Math.PI / 2);
-        }
-        // Bottom-right inner corner
-        if (R && D && !DR) {
-          ctx.moveTo(x + S - r, y + S);
-          ctx.arc(x + S, y + S, r, Math.PI, Math.PI * 1.5);
-        }
-        // Bottom-left inner corner
-        if (L && D && !DL) {
-          ctx.moveTo(x, y + S - r);
-          ctx.arc(x, y + S, r, Math.PI * 1.5, Math.PI * 2);
-        }
-
-        ctx.stroke();
+        ctx.roundRect(x0, y0, w, h, [tl, tr, br, bl]);
+        ctx.fill();
       }
     }
-  }
 
-  _drawGhostDoor() {
-    const ctx = this.ctx;
-    // Ghost door: a short pink horizontal bar at row 15, cols 13-14
+    // 3. Ghost door — pink horizontal bar
     ctx.strokeStyle = '#FFB8DE';
     ctx.lineWidth   = 2;
     ctx.lineCap     = 'square';
