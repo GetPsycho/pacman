@@ -148,44 +148,36 @@ class Ghost {
 
   _move(dt, speed) {
     const pixStep = speed * TILE * dt;
-
-    // ── Identify current tile (correct math: floor, not round) ─────────────
-    const cx = this.x + TILE / 2;
-    const cy = this.y + TILE / 2;
-    const tileCol = Math.floor(cx / TILE);
-    const tileRow = Math.floor(cy / TILE);
-    const tcX     = tileCol * TILE + TILE / 2;
-    const tcY     = tileRow * TILE + TILE / 2;
-    const offX    = cx - tcX;
-    const offY    = cy - tcY;
-
     const mv = DIR_VEC[this.dir];
 
-    // ── At (or just crossing) the tile centre on the movement axis?
-    //    → snap to centre, re-evaluate direction.
-    const onAxisOff = (mv.dx !== 0) ? offX : offY;
-    if (Math.abs(onAxisOff) <= pixStep + 0.5) {
-      this.x = tileCol * TILE;
-      this.y = tileRow * TILE;
-      this.dir = this._chooseDir(tileCol, tileRow);
-    }
+    // ── Advance first ──────────────────────────────────────────────────────
+    let nx = this.x + mv.dx * pixStep;
+    let ny = this.y + mv.dy * pixStep;
 
-    // ── Lock perpendicular axis to corridor centre ─────────────────────────
-    const newMv = DIR_VEC[this.dir];
-    if (newMv.dx !== 0) this.y = tileRow * TILE;
-    if (newMv.dy !== 0) this.x = tileCol * TILE;
-
-    // ── Advance ────────────────────────────────────────────────────────────
-    let nx = this.x + newMv.dx * pixStep;
-    let ny = this.y + newMv.dy * pixStep;
-
-    // ── Tunnel wrap ────────────────────────────────────────────────────────
+    // Tunnel wrap
     const maxX = COLS * TILE;
     if (nx + TILE / 2 < 0)    nx = maxX - TILE;
     if (nx + TILE / 2 > maxX) nx = -TILE / 2;
 
     this.x = nx;
     this.y = ny;
+
+    // ── Identify the tile we are now in ────────────────────────────────────
+    const tileCol = Math.floor((this.x + TILE / 2) / TILE);
+    const tileRow = Math.floor((this.y + TILE / 2) / TILE);
+
+    // ── Lock perpendicular axis so we stay in the corridor ─────────────────
+    if (mv.dx !== 0) this.y = tileRow * TILE;
+    if (mv.dy !== 0) this.x = tileCol * TILE;
+
+    // ── Tile changed since last frame? Pick a new direction ────────────────
+    if (this._lastTileCol !== tileCol || this._lastTileRow !== tileRow) {
+      this.x = tileCol * TILE;     // snap exactly to tile centre on entry
+      this.y = tileRow * TILE;
+      this.dir = this._chooseDir(tileCol, tileRow);
+      this._lastTileCol = tileCol;
+      this._lastTileRow = tileRow;
+    }
   }
 
   _canUseGhostHouse() {
