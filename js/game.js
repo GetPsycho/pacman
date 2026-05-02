@@ -36,6 +36,9 @@ class Game {
     this.modePhaseIdx = 0;
     this.globalMode = GHOST_MODE.SCATTER;
 
+    this.fruit           = null;
+    this.fruitSpawnCount = 0;
+
     this.stateTimer = 0;
     this.introFrame = 0;
     this.introPhase = 0;
@@ -114,7 +117,9 @@ class Game {
   _resetEntities() {
     this.pacman.reset();
     Object.values(this.ghosts).forEach(g => g.reset());
-    this.ghostEatCombo = 0;
+    this.ghostEatCombo   = 0;
+    this.fruit           = null;
+    this.fruitSpawnCount = 0;
   }
 
   _enterReady() {
@@ -193,10 +198,51 @@ class Game {
     // Ghost collisions
     this._checkGhostCollision();
 
+    // Fruit
+    this._checkFruitSpawn();
+    if (this.fruit) {
+      this.fruit.timer -= dt;
+      if (this.fruit.timer <= 0) {
+        this.fruit = null;
+      } else {
+        this._checkFruitEat();
+      }
+    }
 
     // Level clear
     if (this.maze.dotsEaten >= this.maze.totalDots) {
       this._enterLevelClear();
+    }
+  }
+
+  _checkFruitSpawn() {
+    if (this.fruitSpawnCount >= FRUIT_SPAWN_DOTS.length) return;
+    if (this.maze.dotsEaten >= FRUIT_SPAWN_DOTS[this.fruitSpawnCount]) {
+      this.fruitSpawnCount++;
+      if (!this.fruit) {
+        const fd = FRUIT_DATA.find(f => this.level <= f.maxLevel) || FRUIT_DATA[FRUIT_DATA.length - 1];
+        this.fruit = {
+          x:      FRUIT_TILE.col * TILE,
+          y:      FRUIT_TILE.row * TILE,
+          points: fd.points,
+          color:  fd.color,
+          name:   fd.name,
+          timer:  FRUIT_DURATION,
+        };
+      }
+    }
+  }
+
+  _checkFruitEat() {
+    const px = this.pacman.x + TILE / 2;
+    const py = this.pacman.y + TILE / 2;
+    const fx = this.fruit.x + TILE / 2;
+    const fy = this.fruit.y + TILE / 2;
+    if (Math.hypot(px - fx, py - fy) < TILE * 1.5) {
+      this._addScore(this.fruit.points);
+      this.scorePopups.push({ x: fx, y: fy, pts: this.fruit.points, timer: 1.0 });
+      this.audio.playEatFruit();
+      this.fruit = null;
     }
   }
 
@@ -296,6 +342,7 @@ class Game {
   _enterDeath() {
     this.state = STATE.DEATH;
     this.stateTimer = 3.0;
+    this.fruit = null; // fruit disappears immediately on death
     this.audio.stopWaka();
     this.audio.stopSiren();
     this.audio.stopFrightened();
@@ -375,6 +422,7 @@ class Game {
 
     // Draw entities (hide during level clear flash)
     if (this.state !== STATE.LEVEL_CLEAR) {
+      if (this.fruit) r.drawFruit(this.fruit);
       Object.values(this.ghosts).forEach(g => g.draw(r.ctx));
       this.pacman.draw(r.ctx);
     }
