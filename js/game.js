@@ -366,6 +366,11 @@ class Game {
       return;
     }
 
+    // Push the maze + sprites down by 2 tile rows (16 px) so the top HUD has its own space above
+    const MAZE_Y_OFFSET = 2 * TILE;
+    r.ctx.save();
+    r.ctx.translate(0, MAZE_Y_OFFSET);
+
     const flash = this.state === STATE.LEVEL_CLEAR && this.flashState;
     r.drawMaze(flash);
 
@@ -379,16 +384,19 @@ class Game {
       this.pacman.draw(r.ctx);
     }
 
-    // Score popups
+    // Score popups (in maze-coordinate space)
     this.scorePopups.forEach(p => r.drawScorePopup(p.pts, p.x, p.y));
 
-    // Overlays
+    // Overlays anchored to maze
     if (this.state === STATE.READY) r.drawReady();
     if (this.state === STATE.GAME_OVER) r.drawGameOver();
     if (this.state === STATE.PAUSED) {
       r.drawText('PAUSED', COLS * TILE / 2, 15 * TILE, '#FFFF00', 8);
     }
 
+    r.ctx.restore();
+
+    // HUD (score top + lives/fruits bottom) drawn in absolute canvas coords
     r.drawHUD(this.score, this.hiScore, this.lives, this.level);
   }
 
