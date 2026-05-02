@@ -72,10 +72,10 @@ class Game {
           case 'ArrowRight': case 'd': this.pacman.setDirection(DIR.RIGHT); break;
           case 'ArrowUp':    case 'w': this.pacman.setDirection(DIR.UP);    break;
           case 'ArrowDown':  case 's': this.pacman.setDirection(DIR.DOWN);  break;
-          case 'p': case 'Escape': this.state = STATE.PAUSED; break;
+          case 'p': case 'Escape': this.state = STATE.PAUSED; this.audio.pauseAudio(); break;
         }
       } else if (this.state === STATE.PAUSED) {
-        if (e.key === 'p' || e.key === 'Escape') this.state = STATE.PLAYING;
+        if (e.key === 'p' || e.key === 'Escape') { this.state = STATE.PLAYING; this.audio.resume(); }
       }
     });
 
@@ -193,8 +193,8 @@ class Game {
     // Ghost collisions
     this._checkGhostCollision();
 
-    // Waka sound
-    if (this.pacman.moving) {
+    // Waka sound — only while moving and dots remain
+    if (this.pacman.moving && this.maze.dotsEaten < this.maze.totalDots) {
       if (!this.audio._wakaActive) this.audio.startWaka();
     } else {
       this.audio.stopWaka();
