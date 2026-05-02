@@ -135,8 +135,8 @@ class Renderer {
     ctx.textAlign = 'center';
     ctx.fillText(String(hiScore).padStart(6, ' '), W / 2, yTop + 8);
 
-    // Lives (pac-man icons below maze)
-    const hudY = ROWS * TILE + 6;
+    // Lives (pac-man icons below maze) — maze is shifted down by 2 rows, lives go below it
+    const hudY = (ROWS + 2) * TILE + 6;
     for (let i = 0; i < Math.min(lives - 1, 5); i++) {
       const lx = 12 + i * 14;
       ctx.fillStyle = '#FFD700';
