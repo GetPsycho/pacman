@@ -60,10 +60,10 @@ const PACMAN_START = { col: 14, row: 24 };
 // blinky: on the door tile (row 11) — exits upward via _chooseDir on first move
 // pinky/inky/clyde: inside the house, bobbing in HOUSE mode
 const GHOST_STARTS = {
-  blinky: { col: 14, row: 11   },
-  pinky:  { col: 14, row: 14.5 },
-  inky:   { col: 12, row: 14.5 },
-  clyde:  { col: 16, row: 14.5 },
+  blinky: { col: 14, row: 11 },
+  pinky:  { col: 14, row: 13 },
+  inky:   { col: 12, row: 13 },
+  clyde:  { col: 16, row: 13 },
 };
 
 // Scatter target tiles (col, row)
@@ -158,4 +158,5 @@ const FRUIT_DATA = [
 const FRUIT_SPAWN_DOTS = [70, 170]; // dot thresholds that trigger a fruit appearance
 const FRUIT_DURATION   = 9.5;       // seconds the fruit stays before vanishing
 // Spawn tile: center of the maze, just below the ghost house
-const FRUIT_TILE = { col: 13, row: 17 };
+// Row 18 is the first accessible horizontal corridor below the ghost house
+const FRUIT_TILE = { col: 13, row: 18 };
