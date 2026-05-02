@@ -30,54 +30,76 @@ class Renderer {
    */
   _drawMazeTubStyle(wallColor) {
     const ctx = this.ctx;
+    const r   = 3; // corner-arc radius in pixels
 
-    // 1. Black background everywhere
     ctx.fillStyle = '#000000';
     ctx.fillRect(0, 0, COLS * TILE, ROWS * TILE);
 
-    const isWall = (c, r) => {
-      if (r < 0 || r >= ROWS || c < 0 || c >= COLS) return false; // canvas edge: treat as non-wall
-      return this.maze.tiles[r][c] === T.WALL;
+    const isWall = (c, row) => {
+      if (row < 0 || row >= ROWS || c < 0 || c >= COLS) return false;
+      return this.maze.tiles[row][c] === T.WALL;
     };
 
-    // 2. Draw thin wall outlines
     ctx.strokeStyle = wallColor;
     ctx.lineWidth   = 1;
-    ctx.lineCap     = 'square';
-
+    ctx.lineCap     = 'butt';
     ctx.beginPath();
+
     for (let row = 0; row < ROWS; row++) {
       for (let col = 0; col < COLS; col++) {
         if (!isWall(col, row)) continue;
 
-        const x = col * TILE;
-        const y = row * TILE;
+        const x  = col * TILE;
+        const y  = row * TILE;
+        const eT = !isWall(col,     row - 1);
+        const eB = !isWall(col,     row + 1);
+        const eL = !isWall(col - 1, row    );
+        const eR = !isWall(col + 1, row    );
 
-        // Top edge
-        if (!isWall(col, row - 1)) {
-          ctx.moveTo(x,        y);
-          ctx.lineTo(x + TILE, y);
+        // Straight edges — truncated by r where a corner arc will fill the gap
+        if (eT) {
+          const x0 = x + (eL ? r : 0), x1 = x + TILE - (eR ? r : 0);
+          if (x0 < x1) { ctx.moveTo(x0, y); ctx.lineTo(x1, y); }
         }
-        // Bottom edge
-        if (!isWall(col, row + 1)) {
-          ctx.moveTo(x,        y + TILE);
-          ctx.lineTo(x + TILE, y + TILE);
+        if (eB) {
+          const x0 = x + (eL ? r : 0), x1 = x + TILE - (eR ? r : 0);
+          if (x0 < x1) { ctx.moveTo(x0, y + TILE); ctx.lineTo(x1, y + TILE); }
         }
-        // Left edge
-        if (!isWall(col - 1, row)) {
-          ctx.moveTo(x, y);
-          ctx.lineTo(x, y + TILE);
+        if (eL) {
+          const y0 = y + (eT ? r : 0), y1 = y + TILE - (eB ? r : 0);
+          if (y0 < y1) { ctx.moveTo(x, y0); ctx.lineTo(x, y1); }
         }
-        // Right edge
-        if (!isWall(col + 1, row)) {
-          ctx.moveTo(x + TILE, y);
-          ctx.lineTo(x + TILE, y + TILE);
+        if (eR) {
+          const y0 = y + (eT ? r : 0), y1 = y + TILE - (eB ? r : 0);
+          if (y0 < y1) { ctx.moveTo(x + TILE, y0); ctx.lineTo(x + TILE, y1); }
+        }
+
+        // Corner arcs — quarter-circles connecting two perpendicular exposed edges
+        // Top-Left  : center (x+r, y+r),         270°→180° counter-clockwise
+        if (eT && eL) {
+          ctx.moveTo(x + r, y);
+          ctx.arc(x + r, y + r, r, 3 * Math.PI / 2, Math.PI, true);
+        }
+        // Top-Right : center (x+TILE-r, y+r),     270°→360° clockwise
+        if (eT && eR) {
+          ctx.moveTo(x + TILE - r, y);
+          ctx.arc(x + TILE - r, y + r, r, 3 * Math.PI / 2, 2 * Math.PI, false);
+        }
+        // Bottom-Left : center (x+r, y+TILE-r),   90°→180° clockwise
+        if (eB && eL) {
+          ctx.moveTo(x + r, y + TILE);
+          ctx.arc(x + r, y + TILE - r, r, Math.PI / 2, Math.PI, false);
+        }
+        // Bottom-Right: center (x+TILE-r, y+TILE-r), 90°→0° counter-clockwise
+        if (eB && eR) {
+          ctx.moveTo(x + TILE - r, y + TILE);
+          ctx.arc(x + TILE - r, y + TILE - r, r, Math.PI / 2, 0, true);
         }
       }
     }
     ctx.stroke();
 
-    // 3. Ghost door — pink horizontal bar at the TOP of the ghost house (row 11)
+    // Ghost door
     ctx.strokeStyle = '#FFB8DE';
     ctx.lineWidth   = 2;
     ctx.lineCap     = 'square';
