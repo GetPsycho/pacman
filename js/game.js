@@ -193,12 +193,6 @@ class Game {
     // Ghost collisions
     this._checkGhostCollision();
 
-    // Waka sound — only while moving and dots remain
-    if (this.pacman.moving && this.maze.dotsEaten < this.maze.totalDots) {
-      if (!this.audio._wakaActive) this.audio.startWaka();
-    } else {
-      this.audio.stopWaka();
-    }
 
     // Level clear
     if (this.maze.dotsEaten >= this.maze.totalDots) {
@@ -250,6 +244,7 @@ class Game {
     const eaten = this.maze.eat(col, row);
     if (eaten === T.DOT) {
       this._addScore(10);
+      this.audio.playWakaTick();
     } else if (eaten === T.ENERGIZER) {
       this._addScore(50);
       this.ghostEatCombo = 0;
