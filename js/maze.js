@@ -140,3 +140,22 @@ class Maze {
     return { col: Math.floor(x / TILE), row: Math.floor(y / TILE) };
   }
 }
+
+// ── Fruit bonus ──────────────────────────────────────────────────────────────
+
+// Fruit type is determined by level (same fruit for 2 consecutive levels from level 3+)
+const FRUIT_DATA = [
+  { name: 'cherry',     points:  100, color: '#FF0000', maxLevel:  1 },
+  { name: 'strawberry', points:  300, color: '#FF69B4', maxLevel:  2 },
+  { name: 'orange',     points:  500, color: '#FFA500', maxLevel:  4 },
+  { name: 'apple',      points:  700, color: '#ADFF2F', maxLevel:  6 },
+  { name: 'melon',      points: 1000, color: '#00C800', maxLevel:  8 },
+  { name: 'galaxian',   points: 2000, color: '#2121DE', maxLevel: 10 },
+  { name: 'bell',       points: 3000, color: '#FFD700', maxLevel: 12 },
+  { name: 'key',        points: 5000, color: '#C0C0C0', maxLevel: Infinity },
+];
+
+const FRUIT_SPAWN_DOTS = [70, 170]; // dot thresholds that trigger a fruit appearance
+const FRUIT_DURATION   = 9.5;       // seconds the fruit stays before vanishing
+// Spawn tile: center of the maze, just below the ghost house
+const FRUIT_TILE = { col: 13, row: 17 };
