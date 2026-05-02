@@ -35,9 +35,12 @@ class Renderer {
     ctx.fillStyle = '#000000';
     ctx.fillRect(0, 0, COLS * TILE, ROWS * TILE);
 
+    // GHOST_HOUSE and GHOST_DOOR are treated as solid so wall tiles adjacent
+    // to them don't generate inner outlines, which would cause double-lines.
     const isWall = (c, row) => {
       if (row < 0 || row >= ROWS || c < 0 || c >= COLS) return false;
-      return this.maze.tiles[row][c] === T.WALL;
+      const t = this.maze.tiles[row][c];
+      return t === T.WALL || t === T.GHOST_HOUSE || t === T.GHOST_DOOR;
     };
 
     ctx.strokeStyle = wallColor;
@@ -97,6 +100,16 @@ class Renderer {
         }
       }
     }
+    ctx.stroke();
+
+    // Ghost house bottom wall — row 15 tiles are no longer "exposed" on their
+    // top (GHOST_HOUSE is now solid in isWall), so we draw this edge explicitly.
+    ctx.strokeStyle = wallColor;
+    ctx.lineWidth   = 1;
+    ctx.lineCap     = 'butt';
+    ctx.beginPath();
+    ctx.moveTo(10 * TILE, 15 * TILE);
+    ctx.lineTo(18 * TILE, 15 * TILE);
     ctx.stroke();
 
     // Ghost door
@@ -169,51 +182,51 @@ class Renderer {
       ctx.fill();
     }
 
-    // Level fruit icons — show up to 5 most recent fruits using FRUIT_DATA colors
+    // Level fruit icons — drawn as actual fruit shapes, most recent on the right
     for (let i = 0; i < Math.min(level, 5); i++) {
-      const lvl = level - i; // most recent first (right to left)
+      const lvl = level - i;
       const fd  = FRUIT_DATA.find(f => lvl <= f.maxLevel) || FRUIT_DATA[FRUIT_DATA.length - 1];
       const fx  = W - 12 - i * 14;
-      ctx.fillStyle = fd.color;
-      ctx.beginPath();
-      ctx.arc(fx, hudY, 5, 0, Math.PI * 2);
-      ctx.fill();
+      this._drawFruitShape(ctx, fx, hudY, 5, fd.color);
     }
   }
 
   // ── Fruit bonus ──────────────────────────────────────────────────────────────
 
-  drawFruit(fruit) {
-    const ctx   = this.ctx;
-    const cx    = fruit.x + TILE / 2;
-    const cy    = fruit.y + TILE / 2;
-    const pulse = 0.85 + 0.15 * Math.sin(Date.now() / 150);
-    const r     = TILE * 0.65 * pulse;
-
+  // Shared shape used both for the in-game fruit and for HUD icons.
+  _drawFruitShape(ctx, cx, cy, r, color) {
     ctx.save();
 
-    // Main body
-    ctx.fillStyle = fruit.color;
+    ctx.fillStyle = color;
     ctx.beginPath();
     ctx.arc(cx, cy, r, 0, Math.PI * 2);
     ctx.fill();
 
-    // Thin white highlight (top-left)
     ctx.fillStyle = 'rgba(255,255,255,0.35)';
     ctx.beginPath();
     ctx.arc(cx - r * 0.25, cy - r * 0.25, r * 0.35, 0, Math.PI * 2);
     ctx.fill();
 
-    // Stem
     ctx.strokeStyle = '#5D8A0A';
-    ctx.lineWidth   = 1;
+    ctx.lineWidth   = Math.max(1, r * 0.18);
     ctx.lineCap     = 'round';
     ctx.beginPath();
     ctx.moveTo(cx, cy - r);
-    ctx.quadraticCurveTo(cx + 2, cy - r - 2, cx + 1, cy - r - 4);
+    ctx.quadraticCurveTo(cx + r * 0.4, cy - r - r * 0.3, cx + r * 0.2, cy - r - r * 0.6);
     ctx.stroke();
 
     ctx.restore();
+  }
+
+  drawFruit(fruit) {
+    const pulse = 0.85 + 0.15 * Math.sin(Date.now() / 150);
+    this._drawFruitShape(
+      this.ctx,
+      fruit.x + TILE / 2,
+      fruit.y + TILE / 2,
+      TILE * 0.65 * pulse,
+      fruit.color
+    );
   }
 
   // ── Text helpers ─────────────────────────────────────────────────────────────
