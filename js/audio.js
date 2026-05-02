@@ -25,6 +25,10 @@ class AudioEngine {
     if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
   }
 
+  pauseAudio() {
+    if (this.ctx && this.ctx.state === 'running') this.ctx.suspend();
+  }
+
   _gain(value, dest) {
     const g = this.ctx.createGain();
     g.gain.value = value;
