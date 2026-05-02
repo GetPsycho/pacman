@@ -79,17 +79,11 @@ class AudioEngine {
     }
   }
 
-  startWaka() {
+  playWakaTick() {
     if (!this.ctx || this._muted) return;
-    this.stopWaka();
-    const play = () => {
-      if (!this._wakaActive) return;
-      const freq = this.wakaPhase === 0 ? 440 : 349;
-      this.wakaPhase = 1 - this.wakaPhase;
-      this._beep(freq, 0.07, 'square', 0.2);
-    };
-    this._wakaActive = true;
-    this.wakaInterval = setInterval(play, 100);
+    const freq = this.wakaPhase === 0 ? 440 : 349;
+    this.wakaPhase = 1 - this.wakaPhase;
+    this._beep(freq, 0.07, 'square', 0.2);
   }
 
   stopWaka() {
