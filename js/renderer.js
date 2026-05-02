@@ -169,15 +169,51 @@ class Renderer {
       ctx.fill();
     }
 
-    // Level fruit icons (coloured circles)
-    const fruitColors = ['#FF0000','#FFB8AE','#00FFFF','#FFB852','#FFB8FF'];
+    // Level fruit icons — show up to 5 most recent fruits using FRUIT_DATA colors
     for (let i = 0; i < Math.min(level, 5); i++) {
-      const fx = W - 12 - i * 14;
-      ctx.fillStyle = fruitColors[i % fruitColors.length];
+      const lvl = level - i; // most recent first (right to left)
+      const fd  = FRUIT_DATA.find(f => lvl <= f.maxLevel) || FRUIT_DATA[FRUIT_DATA.length - 1];
+      const fx  = W - 12 - i * 14;
+      ctx.fillStyle = fd.color;
       ctx.beginPath();
       ctx.arc(fx, hudY, 5, 0, Math.PI * 2);
       ctx.fill();
     }
+  }
+
+  // ── Fruit bonus ──────────────────────────────────────────────────────────────
+
+  drawFruit(fruit) {
+    const ctx   = this.ctx;
+    const cx    = fruit.x + TILE / 2;
+    const cy    = fruit.y + TILE / 2;
+    const pulse = 0.85 + 0.15 * Math.sin(Date.now() / 150);
+    const r     = TILE * 0.65 * pulse;
+
+    ctx.save();
+
+    // Main body
+    ctx.fillStyle = fruit.color;
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Thin white highlight (top-left)
+    ctx.fillStyle = 'rgba(255,255,255,0.35)';
+    ctx.beginPath();
+    ctx.arc(cx - r * 0.25, cy - r * 0.25, r * 0.35, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Stem
+    ctx.strokeStyle = '#5D8A0A';
+    ctx.lineWidth   = 1;
+    ctx.lineCap     = 'round';
+    ctx.beginPath();
+    ctx.moveTo(cx, cy - r);
+    ctx.quadraticCurveTo(cx + 2, cy - r - 2, cx + 1, cy - r - 4);
+    ctx.stroke();
+
+    ctx.restore();
   }
 
   // ── Text helpers ─────────────────────────────────────────────────────────────
