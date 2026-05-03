@@ -109,6 +109,7 @@ class Game {
     this.lives = 3;
     this.level = 1;
     this.maze.reset();
+    this.fruitSpawnCount = 0;
     this._resetEntities();
     this._initModeSchedule();
     this._enterReady();
@@ -117,9 +118,9 @@ class Game {
   _resetEntities() {
     this.pacman.reset();
     Object.values(this.ghosts).forEach(g => g.reset());
-    this.ghostEatCombo   = 0;
-    this.fruit           = null;
-    this.fruitSpawnCount = 0;
+    this.ghostEatCombo = 0;
+    this.fruit         = null;
+    // fruitSpawnCount is NOT reset here so it persists across deaths within a level
   }
 
   _enterReady() {
@@ -363,7 +364,7 @@ class Game {
         this.state = STATE.GAME_OVER;
         this.audio.stopAll && this.audio.stopAll();
       } else {
-        this.maze.reset();
+        // Don't reset the maze — dots eaten must be preserved across deaths
         this._resetEntities();
         this._initModeSchedule();
         this._enterReady();
@@ -393,6 +394,7 @@ class Game {
     if (this.stateTimer <= 0) {
       this.level++;
       this.maze.reset();
+      this.fruitSpawnCount = 0;
       this._resetEntities();
       this._initModeSchedule();
       this._enterReady();
@@ -408,8 +410,8 @@ class Game {
       return;
     }
 
-    // Push the maze + sprites down by 2 tile rows (16 px) so the top HUD has its own space above
-    const MAZE_Y_OFFSET = 2 * TILE;
+    // Push the maze + sprites down by 3 tile rows (24 px) so the top HUD has breathing room
+    const MAZE_Y_OFFSET = 3 * TILE;
     r.ctx.save();
     r.ctx.translate(0, MAZE_Y_OFFSET);
 
