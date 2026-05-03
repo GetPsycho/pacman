@@ -28,8 +28,6 @@ const MAZE_DATA = [
   [6,6,6,6,6,6,1,3,3,3,0,4,4,4,4,4,4,0,3,3,3,1,6,6,6,6,6,6],
   [0,0,0,0,0,0,1,0,0,3,0,4,4,4,4,4,4,0,3,0,0,1,0,0,0,0,0,0],
   [0,0,0,0,0,0,1,0,0,3,0,0,0,0,0,0,0,0,3,0,0,1,0,0,0,0,0,0],
-  [0,0,0,0,0,0,1,0,0,3,0,0,0,0,0,0,0,0,3,0,0,1,0,0,0,0,0,0],
-  [0,0,0,0,0,0,1,0,0,3,0,0,0,0,0,0,0,0,3,0,0,1,0,0,0,0,0,0],
   [0,0,0,0,0,0,1,0,0,3,3,3,3,3,3,3,3,3,3,0,0,1,0,0,0,0,0,0],
   [0,0,0,0,0,0,1,0,0,3,0,0,0,0,0,0,0,0,3,0,0,1,0,0,0,0,0,0],
   [0,0,0,0,0,0,1,0,0,3,0,0,0,0,0,0,0,0,3,0,0,1,0,0,0,0,0,0],
@@ -46,15 +44,15 @@ const MAZE_DATA = [
 ];
 
 const COLS = 28;
-const ROWS = 31;
+const ROWS = 29;
 const TILE = 8; // pixels per tile
 
 // Ghost house center (pixel coords)
 const GHOST_HOME_X = 14 * TILE;
 const GHOST_HOME_Y = 14.5 * TILE;
 
-// Pac-Man start — col 14, row 24 is the EMPTY spawn tile in the lower corridor
-const PACMAN_START = { col: 14, row: 24 };
+// Pac-Man start — col 14, row 22 is the EMPTY spawn tile in the lower corridor
+const PACMAN_START = { col: 14, row: 22 };
 
 // Ghost starts
 // blinky: on the door tile (row 11) — exits upward via _chooseDir on first move
@@ -70,8 +68,8 @@ const GHOST_STARTS = {
 const SCATTER_TARGETS = {
   blinky: { col: 25, row: 0  },
   pinky:  { col: 2,  row: 0  },
-  inky:   { col: 27, row: 30 },
-  clyde:  { col: 0,  row: 30 },
+  inky:   { col: 27, row: 28 },
+  clyde:  { col: 0,  row: 28 },
 };
 
 // Scatter/Chase mode schedule for level 1: [scatter_sec, chase_sec]
@@ -86,8 +84,8 @@ const MODE_SCHEDULE = [
 const ENERGIZER_TILES = [
   { col: 1,  row: 3  },
   { col: 26, row: 3  },
-  { col: 1,  row: 23 },
-  { col: 26, row: 23 },
+  { col: 1,  row: 21 },
+  { col: 26, row: 21 },
 ];
 
 class Maze {
@@ -158,5 +156,5 @@ const FRUIT_DATA = [
 const FRUIT_SPAWN_DOTS = [70, 170]; // dot thresholds that trigger a fruit appearance
 const FRUIT_DURATION   = 9.5;       // seconds the fruit stays before vanishing
 // Spawn tile: center of the maze, just below the ghost house
-// Row 18 is the first accessible horizontal corridor below the ghost house
-const FRUIT_TILE = { col: 13, row: 18 };
+// Row 16 is the first accessible horizontal corridor below the ghost house (after removing 2 rows)
+const FRUIT_TILE = { col: 13, row: 16 };
