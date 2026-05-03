@@ -127,8 +127,8 @@ class AudioEngine {
     if (!this.ctx || this._muted || this._sirenRunning) return;
     this._sirenRunning = true;
     // Sine LFO at ~2.3 Hz sweeping ±45 Hz: smooth continuous wobble
-    const baseFreq = 192 + Math.min(level - 1, 5) * 11;
-    this.sirenGain = this._gain(0.09);
+    const baseFreq = 192*2 + Math.min(level - 1, 5) * 11;
+    this.sirenGain = this._gain(0.12);
     this.sirenOsc = this._osc('square', baseFreq, this.sirenGain);
     const lfo = this._osc('sine', 2.3, null);
     const lfoGain = this.ctx.createGain();
