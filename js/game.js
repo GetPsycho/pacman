@@ -210,6 +210,14 @@ class Game {
       }
     }
 
+    // Eaten-ghost eyes sound
+    const anyEaten = Object.values(this.ghosts).some(g => g.mode === GHOST_MODE.EATEN);
+    if (anyEaten) {
+      if (!this.audio._eatenRunning) this.audio.startEaten();
+    } else {
+      this.audio.stopEaten();
+    }
+
     // Level clear
     if (this.maze.dotsEaten >= this.maze.totalDots) {
       this._enterLevelClear();
@@ -381,6 +389,7 @@ class Game {
     this.audio.stopSiren();
     this.audio.stopFrightened();
     this.audio.stopWaka();
+    this.audio.stopEaten();
   }
 
   _updateLevelClear(dt) {
