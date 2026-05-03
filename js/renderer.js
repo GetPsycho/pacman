@@ -36,7 +36,12 @@ class Renderer {
     ctx.fillRect(0, 0, COLS * TILE, ROWS * TILE);
 
     const isWall = (c, row) => {
-      if (row < 0 || row >= ROWS || c < 0 || c >= COLS) return false;
+      if (c < 0 || c >= COLS) return false;
+      if (row < 0) return false;
+      // Below the maze: mirror the last row so wall tiles (col 0, col 27) keep
+      // their bottom edges flat and don't generate corner arcs that clash with
+      // the explicit bottom border drawn after the main stroke.
+      if (row >= ROWS) return this.maze.tiles[ROWS - 1][c] === T.WALL;
       return this.maze.tiles[row][c] === T.WALL;
     };
 
@@ -160,7 +165,7 @@ class Renderer {
   drawHUD(score, hiScore, lives, level) {
     const ctx = this.ctx;
     const W   = COLS * TILE;
-    const yTop = 7;
+    const yTop = 8;
 
     // Labels
     ctx.fillStyle = '#FFFFFF';
@@ -179,7 +184,7 @@ class Renderer {
     ctx.fillText(String(hiScore).padStart(6, ' '), W / 2, yTop + 8);
 
     // Lives (pac-man icons below maze) — maze is shifted down by 3 rows, lives go below it
-    const hudY = (ROWS + 3) * TILE + 8;
+    const hudY = (ROWS + 3) * TILE + 14;
     for (let i = 0; i < Math.min(lives - 1, 5); i++) {
       const lx = 12 + i * 14;
       ctx.fillStyle = '#FFD700';
