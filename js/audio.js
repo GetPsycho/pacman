@@ -10,6 +10,7 @@ class AudioEngine {
     this.wakaInterval = null;
     this._sirenRunning = false;
     this._frightenedRunning = false;
+    this._eatenRunning = false;
     this._muted = false;
   }
 
@@ -57,33 +58,45 @@ class AudioEngine {
 
   playIntro() {
     if (!this.ctx) return;
-    // Faithful Pac-Man intro jingle (Namco 1980)
+    // Pac-Man intro jingle (Namco 1980) — triangle wave, tighter timing
+    const e = 0.095; // eighth note  (~140 BPM)
+    const q = 0.19;  // quarter note
+    const h = 0.38;  // half note
     const notes = [
-      [494, 0.12], [494, 0.12], [494, 0.12],
-      [392, 0.36],
-      [494, 0.12], [494, 0.12], [494, 0.12],
-      [523, 0.36],
-      [494, 0.12], [523, 0.12], [494, 0.12], [523, 0.12],
-      [587, 0.12], [523, 0.12], [494, 0.12], [523, 0.12],
-      [587, 0.12], [659, 0.36],
-      [698, 0.12], [659, 0.12], [587, 0.12],
-      [523, 0.12], [494, 0.24],
-      [523, 0.12], [587, 0.12],
-      [659, 0.36],
-      [698, 0.12], [784, 0.12], [880, 0.36],
+      [494,e],[494,e],[494,e],[392,q],
+      [494,e],[494,e],[494,e],[523,q],
+      [494,e],[523,e],[494,e],[523,e],
+      [587,e],[523,e],[494,e],[523,e],
+      [587,e],[659,q],
+      [698,e],[659,e],[587,e],
+      [523,e],[494,e*2],
+      [523,e],[587,e],
+      [659,q],
+      [698,e],[784,e],[880,h],
     ];
     let t = 0;
     for (const [freq, dur] of notes) {
-      this._beep(freq, dur * 0.9, 'square', 0.25, t);
+      this._beep(freq, dur * 0.88, 'triangle', 0.22, t);
       t += dur;
     }
   }
 
   playWakaTick() {
     if (!this.ctx || this._muted) return;
-    const freq = this.wakaPhase === 0 ? 440 : 349;
+    const now = this.ctx.currentTime;
+    const startFreq = this.wakaPhase === 0 ? 480 : 320;
     this.wakaPhase = 1 - this.wakaPhase;
-    this._beep(freq, 0.07, 'square', 0.2);
+    const g = this.ctx.createGain();
+    g.gain.setValueAtTime(0.28, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+    g.connect(this.masterGain);
+    const o = this.ctx.createOscillator();
+    o.type = 'square';
+    o.frequency.setValueAtTime(startFreq, now);
+    o.frequency.exponentialRampToValueAtTime(startFreq * 0.55, now + 0.08);
+    o.connect(g);
+    o.start(now);
+    o.stop(now + 0.1);
   }
 
   stopWaka() {
@@ -94,13 +107,13 @@ class AudioEngine {
   startSiren(level = 1) {
     if (!this.ctx || this._muted || this._sirenRunning) return;
     this._sirenRunning = true;
-    const baseFreq = 220 + Math.min(level - 1, 5) * 20;
-    this.sirenGain = this._gain(0.15);
-    this.sirenOsc = this._osc('sawtooth', baseFreq, this.sirenGain);
-    // LFO for wobble
-    const lfo = this._osc('sine', 4, null);
+    // Square wave sweeping ±40 Hz around baseFreq at ~2 Hz — closer to arcade
+    const baseFreq = 195 + Math.min(level - 1, 5) * 12;
+    this.sirenGain = this._gain(0.10);
+    this.sirenOsc = this._osc('square', baseFreq, this.sirenGain);
+    const lfo = this._osc('sine', 2.0, null);
     const lfoGain = this.ctx.createGain();
-    lfoGain.gain.value = 15;
+    lfoGain.gain.value = 40;
     lfo.connect(lfoGain);
     lfoGain.connect(this.sirenOsc.frequency);
     lfo.start();
@@ -142,6 +155,29 @@ class AudioEngine {
     this._frightenedLFO = null;
   }
 
+  startEaten() {
+    if (!this.ctx || this._muted || this._eatenRunning) return;
+    this._eatenRunning = true;
+    this._eatenGain = this._gain(0.12);
+    this._eatenOsc = this._osc('square', 580, this._eatenGain);
+    const lfo = this._osc('sine', 14, null);
+    const lfoG = this.ctx.createGain();
+    lfoG.gain.value = 220;
+    lfo.connect(lfoG);
+    lfoG.connect(this._eatenOsc.frequency);
+    lfo.start();
+    this._eatenOsc.start();
+    this._eatenLFO = lfo;
+  }
+
+  stopEaten() {
+    if (!this._eatenRunning) return;
+    this._eatenRunning = false;
+    try { this._eatenOsc.stop(); this._eatenLFO.stop(); } catch(e) {}
+    this._eatenOsc = null;
+    this._eatenLFO = null;
+  }
+
   playEatGhost() {
     if (!this.ctx) return;
     // Rising burst
@@ -150,7 +186,7 @@ class AudioEngine {
 
   playDeath() {
     if (!this.ctx) return;
-    this.stopWaka(); this.stopSiren(); this.stopFrightened();
+    this.stopWaka(); this.stopSiren(); this.stopFrightened(); this.stopEaten();
     // Descending chromatic glide
     const notes = [494,466,440,415,392,370,349,330,311,294,277,261];
     notes.forEach((f, i) => this._beep(f, 0.09, 'sawtooth', 0.3, i * 0.09));
