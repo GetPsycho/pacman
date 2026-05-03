@@ -181,7 +181,7 @@ class AudioEngine {
     // described in technical docs as a high-pitched ascending portamento loop
     this._eatenGain = this._gain(0.11);
     this._eatenOsc = this._osc('square', 540, this._eatenGain);
-    const lfo = this._osc('sawtooth', 11, null);
+    const lfo = this._osc('sine', 11, null);
     const lfoG = this.ctx.createGain();
     lfoG.gain.value = 260;
     lfo.connect(lfoG);
