@@ -126,12 +126,11 @@ class AudioEngine {
   startSiren(level = 1) {
     if (!this.ctx || this._muted || this._sirenRunning) return;
     this._sirenRunning = true;
-    // Sawtooth LFO at ~2.3 Hz sweeping ±45 Hz: stepped ascending ramp
-    // matches the original hardware's software-driven pitch envelope
+    // Sine LFO at ~2.3 Hz sweeping ±45 Hz: smooth continuous wobble
     const baseFreq = 192 + Math.min(level - 1, 5) * 11;
     this.sirenGain = this._gain(0.09);
     this.sirenOsc = this._osc('square', baseFreq, this.sirenGain);
-    const lfo = this._osc('sawtooth', 2.3, null);
+    const lfo = this._osc('sine', 2.3, null);
     const lfoGain = this.ctx.createGain();
     lfoGain.gain.value = 45;
     lfo.connect(lfoGain);
