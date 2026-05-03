@@ -35,12 +35,9 @@ class Renderer {
     ctx.fillStyle = '#000000';
     ctx.fillRect(0, 0, COLS * TILE, ROWS * TILE);
 
-    // GHOST_HOUSE and GHOST_DOOR are treated as solid so wall tiles adjacent
-    // to them don't generate inner outlines, which would cause double-lines.
     const isWall = (c, row) => {
       if (row < 0 || row >= ROWS || c < 0 || c >= COLS) return false;
-      const t = this.maze.tiles[row][c];
-      return t === T.WALL || t === T.GHOST_HOUSE || t === T.GHOST_DOOR;
+      return this.maze.tiles[row][c] === T.WALL;
     };
 
     ctx.strokeStyle = wallColor;
@@ -102,23 +99,24 @@ class Renderer {
     }
     ctx.stroke();
 
-    // Ghost house bottom wall — row 15 tiles are no longer "exposed" on their
-    // top (GHOST_HOUSE is now solid in isWall), so we draw this edge explicitly.
+    // Ghost house outer bottom edge — the tile rendering gives the inner edge
+    // (row 15 eT=true facing GHOST_HOUSE) but not the outer edge (row 16 is
+    // WALL so eB=false). Draw it explicitly to match the double-wall style.
     ctx.strokeStyle = wallColor;
     ctx.lineWidth   = 1;
     ctx.lineCap     = 'butt';
     ctx.beginPath();
-    ctx.moveTo(10 * TILE, 15 * TILE);
-    ctx.lineTo(18 * TILE, 15 * TILE);
+    ctx.moveTo(10 * TILE, 16 * TILE);
+    ctx.lineTo(18 * TILE, 16 * TILE);
     ctx.stroke();
 
-    // Ghost door
+    // Ghost door — sits on the inner edge of the top wall (y = 12*TILE)
     ctx.strokeStyle = '#FFB8DE';
     ctx.lineWidth   = 2;
     ctx.lineCap     = 'square';
     ctx.beginPath();
-    ctx.moveTo(13 * TILE, 11 * TILE + TILE / 2);
-    ctx.lineTo(15 * TILE, 11 * TILE + TILE / 2);
+    ctx.moveTo(13 * TILE, 12 * TILE);
+    ctx.lineTo(15 * TILE, 12 * TILE);
     ctx.stroke();
   }
 
