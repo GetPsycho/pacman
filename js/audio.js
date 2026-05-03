@@ -20,6 +20,13 @@ class AudioEngine {
     this.masterGain = this.ctx.createGain();
     this.masterGain.gain.value = 0.4;
     this.masterGain.connect(this.ctx.destination);
+
+    // Approximate the Namco WSG chip timbre: odd harmonics with decreasing
+    // amplitude (1, 1/3, 1/5, 1/7…) — sounds between triangle and square,
+    // characteristic of the original hardware wavetable synthesis.
+    const real = new Float32Array(8);
+    const imag = new Float32Array([0, 1.0, 0, 0.28, 0, 0.11, 0, 0.04]);
+    this._wsgWave = this.ctx.createPeriodicWave(real, imag);
   }
 
   resume() {
@@ -39,7 +46,11 @@ class AudioEngine {
 
   _osc(type, freq, dest) {
     const o = this.ctx.createOscillator();
-    o.type = type;
+    if (type && typeof type === 'object') {
+      o.setPeriodicWave(type); // PeriodicWave (WSG approximation)
+    } else {
+      o.type = type;
+    }
     o.frequency.value = freq;
     o.connect(dest || this.masterGain);
     return o;
@@ -58,10 +69,11 @@ class AudioEngine {
 
   playIntro() {
     if (!this.ctx) return;
-    // Pac-Man intro jingle (Namco 1980) — triangle wave, tighter timing
-    const e = 0.095; // eighth note  (~140 BPM)
+    // Pac-Man intro jingle — WSG-chip timbre, ~140 BPM
+    const e = 0.095; // eighth note
     const q = 0.19;  // quarter note
     const h = 0.38;  // half note
+    const wave = this._wsgWave || 'triangle';
     const notes = [
       [494,e],[494,e],[494,e],[392,q],
       [494,e],[494,e],[494,e],[523,q],
@@ -76,7 +88,7 @@ class AudioEngine {
     ];
     let t = 0;
     for (const [freq, dur] of notes) {
-      this._beep(freq, dur * 0.88, 'triangle', 0.22, t);
+      this._beep(freq, dur * 0.88, wave, 0.21, t);
       t += dur;
     }
   }
@@ -84,19 +96,26 @@ class AudioEngine {
   playWakaTick() {
     if (!this.ctx || this._muted) return;
     const now = this.ctx.currentTime;
-    const startFreq = this.wakaPhase === 0 ? 480 : 320;
+    // Original Pac-Man waka: two alternating two-note chords
+    //   Phase 0 → D4 (294 Hz) + A4 (440 Hz)  — ascending chord
+    //   Phase 1 → C#4 (277 Hz) + G#4 (415 Hz) — descending chord
+    const [f1, f2] = this.wakaPhase === 0 ? [294, 440] : [277, 415];
     this.wakaPhase = 1 - this.wakaPhase;
-    const g = this.ctx.createGain();
-    g.gain.setValueAtTime(0.28, now);
-    g.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
-    g.connect(this.masterGain);
-    const o = this.ctx.createOscillator();
-    o.type = 'square';
-    o.frequency.setValueAtTime(startFreq, now);
-    o.frequency.exponentialRampToValueAtTime(startFreq * 0.55, now + 0.08);
-    o.connect(g);
-    o.start(now);
-    o.stop(now + 0.1);
+    const dur = 0.082;
+    const wave = this._wsgWave || 'square';
+    [f1, f2].forEach(freq => {
+      const g = this.ctx.createGain();
+      g.gain.setValueAtTime(0.16, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+      g.connect(this.masterGain);
+      const o = this.ctx.createOscillator();
+      if (wave && typeof wave === 'object') { o.setPeriodicWave(wave); }
+      else { o.type = wave; }
+      o.frequency.value = freq;
+      o.connect(g);
+      o.start(now);
+      o.stop(now + dur + 0.02);
+    });
   }
 
   stopWaka() {
@@ -107,13 +126,14 @@ class AudioEngine {
   startSiren(level = 1) {
     if (!this.ctx || this._muted || this._sirenRunning) return;
     this._sirenRunning = true;
-    // Square wave sweeping ±40 Hz around baseFreq at ~2 Hz — closer to arcade
-    const baseFreq = 195 + Math.min(level - 1, 5) * 12;
-    this.sirenGain = this._gain(0.10);
+    // Sawtooth LFO at ~2.3 Hz sweeping ±45 Hz: stepped ascending ramp
+    // matches the original hardware's software-driven pitch envelope
+    const baseFreq = 192 + Math.min(level - 1, 5) * 11;
+    this.sirenGain = this._gain(0.09);
     this.sirenOsc = this._osc('square', baseFreq, this.sirenGain);
-    const lfo = this._osc('sine', 2.0, null);
+    const lfo = this._osc('sawtooth', 2.3, null);
     const lfoGain = this.ctx.createGain();
-    lfoGain.gain.value = 40;
+    lfoGain.gain.value = 45;
     lfo.connect(lfoGain);
     lfoGain.connect(this.sirenOsc.frequency);
     lfo.start();
@@ -158,11 +178,13 @@ class AudioEngine {
   startEaten() {
     if (!this.ctx || this._muted || this._eatenRunning) return;
     this._eatenRunning = true;
-    this._eatenGain = this._gain(0.12);
-    this._eatenOsc = this._osc('square', 580, this._eatenGain);
-    const lfo = this._osc('sine', 14, null);
+    // Original: rapid sawtooth sweep at high freq — "wee-wee" portamento effect
+    // described in technical docs as a high-pitched ascending portamento loop
+    this._eatenGain = this._gain(0.11);
+    this._eatenOsc = this._osc('square', 540, this._eatenGain);
+    const lfo = this._osc('sawtooth', 11, null);
     const lfoG = this.ctx.createGain();
-    lfoG.gain.value = 220;
+    lfoG.gain.value = 260;
     lfo.connect(lfoG);
     lfoG.connect(this._eatenOsc.frequency);
     lfo.start();
